@@ -36,6 +36,12 @@ export class MainNavComponent implements OnInit {
 		this.router.navigate(["/page2"], { skipLocationChange: true });
 	}
 
+	navToTransport(): void {
+		this.pagesService.changePageTo(NavigationPage.TRANSPORT);
+
+		this.router.navigate(["/transport"], { skipLocationChange: true });
+	}
+
 	navToHistoric(): void {
 		this.pagesService.changePageTo(NavigationPage.STATS);
 

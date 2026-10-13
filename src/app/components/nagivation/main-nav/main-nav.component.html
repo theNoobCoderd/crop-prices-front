@@ -10,6 +10,11 @@
 			<div class="text">BUY & SELL</div>
 		</button>
 
+		<button (click)="navToTransport()" class="navigation-item" [class.selected] = "(pagesService.selectedPage$ | async) === NavigationPage.TRANSPORT">
+			<img src="assets/svgs/main-nav-transport.svg" alt="Transport">
+			<div class="text">TRANSPORT</div>
+		</button>
+
 		<button (click)="navToHistoric()" class="navigation-item" [class.selected] = "(pagesService.selectedPage$ | async) === NavigationPage.STATS">
 			<img src="assets/svgs/main-nav-stats.svg" alt="Stats">
 			<div class="text">STATS</div>

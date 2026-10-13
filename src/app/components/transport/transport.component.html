@@ -1,0 +1,187 @@
+<div class="crp-container transport">
+	<mat-tab-group [selectedIndex]="selectedTab" (selectedIndexChange)="onTabChange($event)" mat-stretch-tabs="true">
+
+		<mat-tab label="Find a ride">
+			<div class="tab-body">
+				<mat-form-field class="full">
+					<mat-label>Origin district</mat-label>
+					<mat-select [(ngModel)]="selectedDistrict" (selectionChange)="loadRides()">
+						@for (d of districts; track d) { <mat-option [value]="d">{{ label(d) }}</mat-option> }
+					</mat-select>
+				</mat-form-field>
+
+				@if (loadingRides) {
+					<p class="muted">Loading rides...</p>
+				} @else if (rides.length === 0) {
+					<p class="muted">No open rides from {{ label(selectedDistrict) }}.</p>
+				}
+
+				@for (ride of rides; track ride.id) {
+					<div class="ride-card">
+						<div class="ride-head">
+							<div class="route">{{ ride.origin.locality }} ({{ label(ride.origin.district) }}) ? {{ ride.destination.locality }} ({{ label(ride.destination.district) }})</div>
+							<span class="chip" [class]="'chip ' + statusClass(ride.status)">{{ ride.status }}</span>
+						</div>
+						<div class="meta">
+							<span>{{ ride.departureTime | date: 'EEE d MMM, HH:mm' }}</span>
+							<span>{{ label(ride.vehicleType) }}</span>
+							<span>Rs {{ ride.pricePerKg | currency: '':'':'1.0-2' }}/kg</span>
+						</div>
+						<div class="capacity">
+							<div class="bar"><div class="fill" [style.width.%]="capacityPercent(ride)"></div></div>
+							<small>{{ ride.availableCapacityKg }} / {{ ride.totalCapacityKg }} kg available</small>
+						</div>
+						<div class="driver">
+							{{ ride.driver.username }}
+							<span class="stars" [title]="ride.driver.averageRating + ' (' + ride.driver.totalRatings + ')'">{{ stars(ride.driver) }}</span>
+							<small>({{ ride.driver.totalRatings }})</small>
+						</div>
+						@if (ride.notes) { <div class="notes">{{ ride.notes }}</div> }
+
+						@if (expanded.has(ride.id)) {
+							<div class="bookings">
+								<strong>My booking</strong>
+								@for (b of myBookings(ride.id); track b.id) {
+									<div class="booking">
+										<div>{{ b.weightKg }} kg · {{ b.goodsDescription }} · Rs {{ b.totalPrice | currency: '':'':'1.0-2' }}</div>
+										<span [class]="'chip ' + statusClass(b.status)">{{ b.status }}</span>
+										<button mat-stroked-button color="warn"
+											[disabled]="b.status !== BookingStatus.PENDING && b.status !== BookingStatus.ACCEPTED"
+											(click)="bookingAction(ride, b, 'cancel')">Cancel</button>
+										@if (canRate(ride, b)) {
+											<button mat-stroked-button (click)="rate(ride, ride.driver, 'DRIVER')">Rate driver</button>
+										}
+									</div>
+								} @empty {
+									<p class="muted">You have no booking on this ride.</p>
+								}
+							</div>
+						}
+
+						<div class="actions">
+							<button mat-stroked-button (click)="toggleDetails(ride)">{{ expanded.has(ride.id) ? 'Hide' : 'My booking' }}</button>
+							<button mat-flat-button color="primary" [disabled]="!canBook(ride)" (click)="bookSpace(ride)">Book space</button>
+						</div>
+					</div>
+				}
+			</div>
+		</mat-tab>
+
+		<mat-tab label="Post a ride">
+			<form class="tab-body form" [formGroup]="form" (ngSubmit)="postRide()">
+				<mat-form-field>
+					<mat-label>Origin district</mat-label>
+					<mat-select formControlName="originDistrict">
+						@for (d of districts; track d) { <mat-option [value]="d">{{ label(d) }}</mat-option> }
+					</mat-select>
+				</mat-form-field>
+				<mat-form-field>
+					<mat-label>Origin locality</mat-label>
+					<input matInput formControlName="originLocality">
+					<mat-error>Locality is required</mat-error>
+				</mat-form-field>
+				<mat-form-field>
+					<mat-label>Destination district</mat-label>
+					<mat-select formControlName="destDistrict">
+						@for (d of districts; track d) { <mat-option [value]="d">{{ label(d) }}</mat-option> }
+					</mat-select>
+				</mat-form-field>
+				<mat-form-field>
+					<mat-label>Destination locality</mat-label>
+					<input matInput formControlName="destLocality">
+					<mat-error>Locality is required</mat-error>
+				</mat-form-field>
+				<mat-form-field>
+					<mat-label>Departure time</mat-label>
+					<input matInput type="datetime-local" formControlName="departureTime">
+					@if (form.controls.departureTime.hasError('required')) { <mat-error>Departure time is required</mat-error> }
+					@if (form.controls.departureTime.hasError('past')) { <mat-error>Must be in the future</mat-error> }
+				</mat-form-field>
+				<mat-form-field>
+					<mat-label>Vehicle type</mat-label>
+					<mat-select formControlName="vehicleType">
+						@for (v of vehicleTypes; track v) { <mat-option [value]="v">{{ label(v) }}</mat-option> }
+					</mat-select>
+				</mat-form-field>
+				<mat-form-field>
+					<mat-label>Total capacity (kg)</mat-label>
+					<input matInput type="number" min="1" formControlName="totalCapacityKg">
+					@if (form.controls.totalCapacityKg.hasError('required')) { <mat-error>Capacity is required</mat-error> }
+					@if (form.controls.totalCapacityKg.hasError('min')) { <mat-error>Must be greater than 0</mat-error> }
+				</mat-form-field>
+				<mat-form-field>
+					<mat-label>Price per kg (Rs)</mat-label>
+					<input matInput type="number" min="0" step="0.5" formControlName="pricePerKg">
+					@if (form.controls.pricePerKg.hasError('required')) { <mat-error>Price is required</mat-error> }
+					@if (form.controls.pricePerKg.hasError('min')) { <mat-error>Cannot be negative</mat-error> }
+				</mat-form-field>
+				<mat-form-field>
+					<mat-label>Notes</mat-label>
+					<textarea matInput rows="3" formControlName="notes"></textarea>
+				</mat-form-field>
+				<button mat-flat-button color="primary" type="submit">Post ride</button>
+			</form>
+		</mat-tab>
+
+		<mat-tab label="My rides">
+			<div class="tab-body">
+				@if (!isLoggedIn) {
+					<p class="muted">Log in to see your rides.</p>
+				} @else if (loadingMine) {
+					<p class="muted">Loading rides...</p>
+				} @else if (myRides.length === 0) {
+					<p class="muted">You have not posted any rides.</p>
+				}
+
+				@for (ride of myRides; track ride.id) {
+					<div class="ride-card">
+						<div class="ride-head">
+							<div class="route">{{ ride.origin.locality }} ? {{ ride.destination.locality }}</div>
+							<span [class]="'chip ' + statusClass(ride.status)">{{ ride.status }}</span>
+						</div>
+						<div class="meta">
+							<span>{{ ride.departureTime | date: 'EEE d MMM, HH:mm' }}</span>
+							<span>{{ label(ride.vehicleType) }}</span>
+							<span>Rs {{ ride.pricePerKg | currency: '':'':'1.0-2' }}/kg</span>
+						</div>
+						<div class="capacity">
+							<div class="bar"><div class="fill" [style.width.%]="capacityPercent(ride)"></div></div>
+							<small>{{ ride.availableCapacityKg }} / {{ ride.totalCapacityKg }} kg available</small>
+						</div>
+
+						<div class="actions wrap">
+							<button mat-stroked-button (click)="toggleMine(ride)">{{ expanded.has(ride.id) ? 'Hide bookings' : 'Bookings' }}</button>
+							<button mat-stroked-button [disabled]="!canDepart(ride)" (click)="rideAction(ride, 'depart')">Depart</button>
+							<button mat-stroked-button [disabled]="!canComplete(ride)" (click)="rideAction(ride, 'complete')">Complete</button>
+							<button mat-stroked-button color="warn" [disabled]="!canCancelRide(ride)" (click)="rideAction(ride, 'cancel')">Cancel ride</button>
+						</div>
+
+						@if (expanded.has(ride.id)) {
+							<div class="bookings">
+								@for (b of bookings.get(ride.id) ?? []; track b.id) {
+									<div class="booking">
+										<div>
+											<strong>{{ b.passenger.username }}</strong> · {{ b.weightKg }} kg · {{ b.goodsDescription }}<br>
+											<small>Pickup: {{ b.pickupPoint.locality }} ({{ label(b.pickupPoint.district) }}) · Rs {{ b.totalPrice | currency: '':'':'1.0-2' }}</small>
+										</div>
+										<span [class]="'chip ' + statusClass(b.status)">{{ b.status }}</span>
+										<div class="actions wrap">
+											<button mat-flat-button color="primary" [disabled]="b.status !== BookingStatus.PENDING" (click)="bookingAction(ride, b, 'accept')">Accept</button>
+											<button mat-stroked-button color="warn" [disabled]="b.status !== BookingStatus.PENDING" (click)="bookingAction(ride, b, 'reject')">Reject</button>
+											<button mat-stroked-button color="warn" [disabled]="b.status !== BookingStatus.ACCEPTED" (click)="bookingAction(ride, b, 'cancel')">Cancel</button>
+											@if (canRate(ride, b)) {
+												<button mat-stroked-button (click)="rate(ride, b.passenger, 'PASSENGER')">Rate passenger</button>
+											}
+										</div>
+									</div>
+								} @empty {
+									<p class="muted">No bookings yet.</p>
+								}
+							</div>
+						}
+					</div>
+				}
+			</div>
+		</mat-tab>
+	</mat-tab-group>
+</div>
