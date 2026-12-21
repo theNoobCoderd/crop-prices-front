@@ -1,9 +1,9 @@
 import { Injectable } from "@angular/core";
 import {environment} from "../../../environments/environment";
-import { HttpClient } from "@angular/common/http";
+import { HttpClient, HttpParams } from "@angular/common/http";
 import {Observable} from "rxjs";
 import {MarketplaceListing} from "../../models/marketplace-listing.model";
-import {Type} from "../../models/type.enum";
+import {ListingPage, ListingPageOptions} from "../../models/listing-page.model";
 
 @Injectable({
 	providedIn: "root"
@@ -13,14 +13,8 @@ export class ListingService {
 
 	constructor(private _http: HttpClient) { }
 
-	getAllListing(): Observable<MarketplaceListing[]> {
-		const url = `${this.apiUrl}/free`;
-		return this._http.get<MarketplaceListing[]>(url);
-	}
-
-	getAllListingByType(type: string): Observable<MarketplaceListing[]> {
-		const url = `${this.apiUrl}/free`;
-		return this._http.get<MarketplaceListing[]>(url);
+	getAllListing(options?: ListingPageOptions): Observable<ListingPage> {
+		return this._http.get<ListingPage>(`${this.apiUrl}/free`, {params: this._params(options)});
 	}
 
 	createListing(listing: MarketplaceListing): Observable<boolean> {
@@ -33,13 +27,22 @@ export class ListingService {
 		return this._http.post<boolean>(url, listing);
 	}
 
-	getListingsByUserId(userId: string): Observable<MarketplaceListing[]> {
-		const url = `${this.apiUrl}/user/${userId}`;
-		return this._http.get<MarketplaceListing[]>(url);
+	getListingsByUserId(userId: string, options?: ListingPageOptions): Observable<ListingPage> {
+		return this._http.get<ListingPage>(`${this.apiUrl}/user/${userId}`, {params: this._params(options)});
 	}
 
-	getActiveListingsByUserId(userId: string): Observable<MarketplaceListing[]> {
-		const url = `${this.apiUrl}/active/user/${userId}`;
-		return this._http.get<MarketplaceListing[]>(url);
+	getActiveListingsByUserId(userId: string, options?: ListingPageOptions): Observable<ListingPage> {
+		return this._http.get<ListingPage>(`${this.apiUrl}/active/user/${userId}`, {params: this._params(options)});
+	}
+
+	private _params(options?: ListingPageOptions): HttpParams {
+		let params = new HttpParams();
+		if (options?.limit !== undefined) {
+			params = params.set("limit", options.limit);
+		}
+		if (options?.cursor) {
+			params = params.set("cursor", options.cursor);
+		}
+		return params;
 	}
 }

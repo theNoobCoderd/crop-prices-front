@@ -28,13 +28,23 @@
 		<span class="span-group">
 			<span class="category-group">
 				<h3>My Listings</h3>
-				@if (userListingLoaded$ | async) {
-					@if (userListings.length > 0) {
+				@if (userListings.loadedOnce() || userListings.items().length > 0) {
+					@if (userListings.items().length > 0) {
 						<span class="marketplace-items">
-						@for (item of userListings; track item.id) {
+						@for (item of userListings.items(); track item.id) {
 							<app-marketplace-item [item]="item" [isModifiable]="true" (modified)="fetchListingsByUserId()"></app-marketplace-item>
 						}
 					</span>
+						@if (userListings.error()) {
+							<p>Could not load more listings. <button type="button" (click)="userListings.loadMore()">Retry</button></p>
+						} @else if (userListings.loading()) {
+							<div class="page-spinner" role="status" aria-label="Loading more listings"></div>
+						} @else if (userListings.hasMore()) {
+							<div appInfiniteScrollSentinel (reached)="userListings.loadMore()"></div>
+							<button type="button" (click)="userListings.loadMore()">Load more</button>
+						}
+					} @else if (userListings.error()) {
+						<p>Could not load listings. <button type="button" (click)="fetchListingsByUserId()">Retry</button></p>
 					} @else {
 						<span class="no-listings">
 							<img src="assets/svgs/empty-inbox.svg" alt="Down" class="arrow-icon arrow-up"/>

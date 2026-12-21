@@ -167,6 +167,22 @@
 	gap: 15px;
 }
 
+.page-spinner {
+	width: 28px;
+	height: 28px;
+	margin: 10px auto;
+	border: 3px solid #cccccc;
+	border-top-color: #5EBA47;
+	border-radius: 50%;
+	animation: page-spin 0.8s linear infinite;
+}
+
+@keyframes page-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
 .marketplace-items {
 	font-family: "Roboto Condensed", sans-serif;
 	display: flex;

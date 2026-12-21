@@ -8,12 +8,16 @@ import {PagesService} from "../../services/pages.service";
 import {NavigationPage} from "../../models/navigation-page.enum";
 import {UserPurchaseService} from "../../services/user-purchase/user-purchase.service";
 import {UserPurchaseModel} from "../../models/user-purchase.model";
-import {BehaviorSubject, filter, Subject, switchMap, takeUntil} from "rxjs";
+import {BehaviorSubject, filter, of, Subject, switchMap, takeUntil} from "rxjs";
 import {AsyncPipe} from "@angular/common";
-import {MarketplaceListing} from "../../models/marketplace-listing.model";
 import {ListingService} from "../../services/listing/listing.service";
+import {PagedListings} from "../../services/listing/paged-listings";
+import {ListingPage} from "../../models/listing-page.model";
+import {InfiniteScrollSentinelDirective} from "../lib/infinite-scroll/infinite-scroll-sentinel.directive";
 import { MarketplaceItemComponent } from "../marketplace/marketplace-item/marketplace-item.component";
 import {NgxSkeletonLoaderModule} from "ngx-skeleton-loader";
+
+const EMPTY_PAGE$ = of<ListingPage>({items: [], nextCursor: null, hasMore: false});
 
 @Component({
     selector: "app-user-profile",
@@ -21,7 +25,8 @@ import {NgxSkeletonLoaderModule} from "ngx-skeleton-loader";
 		MatTableModule,
 		AsyncPipe,
 		MarketplaceItemComponent,
-		NgxSkeletonLoaderModule
+		NgxSkeletonLoaderModule,
+		InfiniteScrollSentinelDirective
 	],
     templateUrl: "./user-profile.component.html",
     styleUrl: "./user-profile.component.less"
@@ -41,8 +46,11 @@ export class UserProfileComponent implements OnInit, OnDestroy {
 	datasource: UserPurchaseModel[] = [];
 
 	private _destroy$ = new Subject<void>();
-	userListings: MarketplaceListing[] = [];
-	userListingLoaded$ = new BehaviorSubject<boolean>(false);
+	userListings = new PagedListings(options =>
+		this.currentUser
+			? this.listingService.getListingsByUserId(this.currentUser.id, options)
+			: EMPTY_PAGE$
+	);
 
 	ngOnInit(): void {
 		this.currentUser = this.userService.currentUser$.getValue();
@@ -67,6 +75,7 @@ export class UserProfileComponent implements OnInit, OnDestroy {
 	}
 
 	ngOnDestroy(): void {
+		this.userListings.destroy();
 		this._destroy$.next();
 		this._destroy$.complete();
 	}
@@ -82,16 +91,6 @@ export class UserProfileComponent implements OnInit, OnDestroy {
 	}
 
 	fetchListingsByUserId() {
-		this.userListingLoaded$.next(false);
-
-		if (this.currentUser) {
-			this.listingService.getListingsByUserId(this.currentUser.id)
-				.pipe(takeUntil(this._destroy$))
-				.subscribe(listings => {
-					this.userListings = listings;
-					this.userListingLoaded$.next(true);
-				});
-			// this.userListings = USER_LISTING;
-		}
+		this.userListings.loadFirst();
 	}
 }

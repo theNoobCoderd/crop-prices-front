@@ -1,10 +1,24 @@
-@if (listingsLoaded$ | async) {
+@if (store.loadedOnce()) {
 	<div class="crp-container">
-		@for ((item of marketPlaceItems$ | async); track item) {
+		@for (item of store.items(); track item.id) {
 			<app-marketplace-item [item]="item"></app-marketplace-item>
 		}
 		<app-add-crop></app-add-crop>
 	</div>
+	@if (store.isEmpty()) {
+		<p class="status-message">No listings yet. Be the first to add one!</p>
+	}
+	@if (store.error()) {
+		<p class="status-message">
+			Could not load listings.
+			<button type="button" (click)="store.items().length ? store.loadMore() : store.loadFirst()">Retry</button>
+		</p>
+	} @else if (store.loading()) {
+		<div class="page-spinner" role="status" aria-label="Loading more listings"></div>
+	} @else if (store.hasMore()) {
+		<div appInfiniteScrollSentinel (reached)="store.loadMore()"></div>
+		<button type="button" class="load-more" (click)="store.loadMore()">Load more</button>
+	}
 } @else {
 	<div class="crp-container">
 		<div class="skeleton-container">

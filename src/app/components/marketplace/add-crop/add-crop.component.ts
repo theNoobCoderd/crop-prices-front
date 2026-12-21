@@ -35,7 +35,7 @@ export class AddCropComponent implements OnDestroy {
 			takeUntil(this._destroy$),
 			switchMap(user => {
 				if (user) {
-					return this._listingService.getActiveListingsByUserId(user.id);
+					return this._listingService.getActiveListingsByUserId(user.id, {limit: 3});
 				} else {
 					dialogRef.close();
 					this.dialog.open(MatDialogComponent, {data: {message: "You must be logged in to add a listing.", header: "Login"}});
@@ -46,7 +46,7 @@ export class AddCropComponent implements OnDestroy {
 			next: result => {
 				dialogRef.close();
 				const userRoles = this._userService.currentUser$.getValue()?.roles;
-				if (result.length <= 2 || (userRoles?.includes("ROLE_ADMIN") || userRoles?.includes("ROLE_PREMIUM1"))) {
+				if (result.items.length <= 2 || (userRoles?.includes("ROLE_ADMIN") || userRoles?.includes("ROLE_PREMIUM1"))) {
 					this._router.navigate(["/page3"], { skipLocationChange: true });
 				} else {
 					this.dialog.open(MatDialogComponent, {data: {
