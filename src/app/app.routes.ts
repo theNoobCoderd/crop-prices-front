@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './services/authentication/admin.guard';
 
 export const routes: Routes = [
 	{
@@ -28,6 +29,11 @@ export const routes: Routes = [
 	{
 		path: 'page7',
 		loadComponent: () => import('./components/historic/historic.component').then(m => m.HistoricComponent)
+	},
+	{
+		path: 'admin/usage',
+		canActivate: [adminGuard],
+		loadComponent: () => import('./components/admin/api-usage/api-usage.component').then(m => m.ApiUsageComponent)
 	},
 	{
 		path: 'page7/:data',

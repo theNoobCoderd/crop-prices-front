@@ -1,0 +1,102 @@
+<div class="usage">
+	<div class="header">
+		<h2>API Usage</h2>
+		<label>
+			Range
+			<select [ngModel]="days()" (ngModelChange)="setDays($event)">
+				@for (d of rangeOptions; track d) {
+					<option [ngValue]="d">Last {{ d }} days</option>
+				}
+			</select>
+		</label>
+	</div>
+
+	@if (loading()) {
+		<div class="state"><mat-spinner diameter="40"></mat-spinner></div>
+	} @else if (error()) {
+		<div class="state error" role="alert">
+			{{ error() }}
+			<button type="button" (click)="load()">Retry</button>
+		</div>
+	} @else {
+	@if (summary(); as s) {
+		<p class="period">{{ s.from }} – {{ s.to }}</p>
+
+		<div class="kpis">
+			<div class="kpi"><span class="label">Total hits</span><span class="value">{{ s.totalHits | number }}</span></div>
+			<div class="kpi"><span class="label">Error rate</span><span class="value">{{ errorRate() | number:'1.0-2' }}%</span></div>
+			<div class="kpi"><span class="label">Unused endpoints</span><span class="value">{{ s.unusedEndpoints.length }}</span></div>
+		</div>
+
+		<div class="charts">
+			<section>
+				<h3>Daily hits</h3>
+				<div class="chart"><canvas baseChart [data]="lineChart()" [options]="lineOptions" type="line"></canvas></div>
+			</section>
+			<section>
+				<h3>Top 10 endpoints</h3>
+				<div class="chart"><canvas baseChart [data]="barChart()" [options]="barOptions" type="bar"></canvas></div>
+			</section>
+		</div>
+
+		<section>
+			<h3>All endpoints</h3>
+			<input class="filter" type="text" placeholder="Filter endpoints…" [ngModel]="filter()" (ngModelChange)="filter.set($event)">
+			<table>
+				<thead>
+					<tr>
+						<th (click)="sortBy('endpoint')">Endpoint {{ sortIndicator('endpoint') }}</th>
+						<th (click)="sortBy('hits')">Hits {{ sortIndicator('hits') }}</th>
+						<th (click)="sortBy('errors')">Errors {{ sortIndicator('errors') }}</th>
+						<th (click)="sortBy('errorPct')">Error % {{ sortIndicator('errorPct') }}</th>
+						<th (click)="sortBy('avgMs')">Avg ms {{ sortIndicator('avgMs') }}</th>
+						<th (click)="sortBy('uniqueUsers')">Unique users {{ sortIndicator('uniqueUsers') }}</th>
+					</tr>
+				</thead>
+				<tbody>
+					@for (e of rows(); track e.endpoint) {
+						<tr [class.selected]="e.endpoint === selected()" (click)="selectEndpoint(e.endpoint)">
+							<td>{{ e.endpoint }}</td>
+							<td>{{ e.hits | number }}</td>
+							<td>{{ e.errors | number }}</td>
+							<td>{{ pct(e) | number:'1.0-2' }}%</td>
+							<td>{{ e.avgMs | number:'1.0-1' }}</td>
+							<td>{{ e.uniqueUsers | number }}</td>
+						</tr>
+					} @empty {
+						<tr><td colspan="6">No endpoints match.</td></tr>
+					}
+				</tbody>
+			</table>
+		</section>
+
+		@if (selected()) {
+			<section>
+				<h3>Daily hits: {{ selected() }}</h3>
+				@if (seriesLoading()) {
+					<div class="state"><mat-spinner diameter="30"></mat-spinner></div>
+				} @else if (seriesError()) {
+					<div class="state error" role="alert">{{ seriesError() }}</div>
+				} @else {
+					@if (seriesChart(); as sc) {
+						<div class="chart"><canvas baseChart [data]="sc" [options]="seriesOptions" type="bar"></canvas></div>
+					}
+				}
+			</section>
+		}
+
+		<section>
+			<h3>Unused endpoints ({{ s.unusedEndpoints.length }})</h3>
+			@if (s.unusedEndpoints.length) {
+				<ul class="unused">
+					@for (u of s.unusedEndpoints; track u) {
+						<li>{{ u }}</li>
+					}
+				</ul>
+			} @else {
+				<p>All endpoints were used in this period.</p>
+			}
+		</section>
+	}
+	}
+</div>

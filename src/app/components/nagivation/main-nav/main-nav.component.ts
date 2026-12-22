@@ -4,6 +4,7 @@ import {AuthService} from "../../../services/authentication/auth.service";
 import {AsyncPipe} from "@angular/common";
 import {NavigationPage} from "../../../models/navigation-page.enum";
 import {PagesService} from "../../../services/pages.service";
+import {UserService} from "../../../services/user/user.service";
 import {LoginTopComponent} from "../../top-bar/login-top/login-top.component";
 
 @Component({
@@ -19,11 +20,22 @@ export class MainNavComponent implements OnInit {
 	router = inject(Router);
 	authService = inject(AuthService);
 	pagesService = inject(PagesService);
+	userService = inject(UserService);
 
 	ngOnInit(): void {
-		this.router.navigate(["/page1"], { skipLocationChange: true });
+		// Keep deep links (e.g. /admin/usage); only default to the listing on the root URL
+		if (window.location.pathname === "/" || window.location.pathname === "") {
+			this.router.navigate(["/page1"], { skipLocationChange: true });
+		}
 	}
 
+	get isAdmin(): boolean {
+		return !!this.userService.currentUser$.getValue()?.roles?.includes("ROLE_ADMIN");
+	}
+
+	navToApiUsage(): void {
+		this.router.navigate(["/admin/usage"], { skipLocationChange: true });
+	}
 
 	navToListing() : void {
 		this.pagesService.changePageTo(NavigationPage.LISTING);

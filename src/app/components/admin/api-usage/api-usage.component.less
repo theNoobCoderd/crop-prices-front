@@ -1,0 +1,96 @@
+.usage {
+	padding: 16px;
+	max-width: 1200px;
+	margin: 0 auto;
+}
+
+.header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+
+.kpis {
+	display: flex;
+	gap: 16px;
+	flex-wrap: wrap;
+	margin-bottom: 16px;
+}
+
+.kpi {
+	flex: 1 1 180px;
+	padding: 16px;
+	border-radius: 8px;
+	background: #f4f6f8;
+	display: flex;
+	flex-direction: column;
+
+	.label {
+		color: #666;
+		font-size: 0.85rem;
+	}
+
+	.value {
+		font-size: 1.8rem;
+		font-weight: 600;
+	}
+}
+
+.charts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+	gap: 16px;
+}
+
+.chart {
+	position: relative;
+	height: 300px;
+}
+
+.state {
+	display: flex;
+	gap: 12px;
+	justify-content: center;
+	align-items: center;
+	padding: 24px;
+
+	&.error {
+		color: #b00020;
+	}
+}
+
+.filter {
+	width: 100%;
+	max-width: 360px;
+	margin-bottom: 8px;
+	padding: 6px 8px;
+}
+
+table {
+	width: 100%;
+	border-collapse: collapse;
+
+	th, td {
+		padding: 6px 8px;
+		text-align: left;
+		border-bottom: 1px solid #ddd;
+	}
+
+	th {
+		cursor: pointer;
+		user-select: none;
+	}
+
+	tbody tr {
+		cursor: pointer;
+
+		&:hover, &.selected {
+			background: #eef3ff;
+		}
+	}
+}
+
+.unused {
+	columns: 2;
+	font-family: monospace;
+}
